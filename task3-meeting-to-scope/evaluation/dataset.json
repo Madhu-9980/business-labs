@@ -1,0 +1,22 @@
+[
+  {"case_id": "SC-001", "meeting": "meeting_a", "check": "req_present", "target": "Search Results Sidebar Filters", "expected": true},
+  {"case_id": "SC-002", "meeting": "meeting_a", "check": "feasibility", "target": "Search Results Sidebar Filters", "expected": "existing_configuration"},
+  {"case_id": "SC-003", "meeting": "meeting_a", "check": "req_present", "target": "Semantic AI Search", "expected": true},
+  {"case_id": "SC-004", "meeting": "meeting_a", "check": "feasibility", "target": "Semantic AI Search", "expected": "custom_development"},
+  {"case_id": "SC-005", "meeting": "meeting_a", "check": "req_present", "target": "Mobile Header Logo Resize", "expected": true},
+  {"case_id": "SC-006", "meeting": "meeting_a", "check": "feasibility", "target": "Mobile Header Logo Resize", "expected": "existing_configuration"},
+  {"case_id": "SC-007", "meeting": "meeting_a", "check": "req_present", "target": "Native iOS App Wrapper", "expected": true},
+  {"case_id": "SC-008", "meeting": "meeting_a", "check": "feasibility", "target": "Native iOS App Wrapper", "expected": "custom_development"},
+  {"case_id": "SC-009", "meeting": "meeting_b", "check": "req_present", "target": "Stripe Subscription", "expected": true},
+  {"case_id": "SC-010", "meeting": "meeting_b", "check": "feasibility", "target": "Stripe Subscription", "expected": "existing_configuration"},
+  {"case_id": "SC-011", "meeting": "meeting_b", "check": "req_present", "target": "Custom VAT/Tax ID", "expected": true},
+  {"case_id": "SC-012", "meeting": "meeting_b", "check": "req_present", "target": "Dynamic Multi-Currency", "expected": true},
+  {"case_id": "SC-013", "meeting": "meeting_b", "check": "feasibility", "target": "Dynamic Multi-Currency", "expected": "custom_development"},
+  {"case_id": "SC-014", "meeting": "meeting_b", "check": "req_present", "target": "Abandoned Cart SMS", "expected": true},
+  {"case_id": "SC-015", "meeting": "meeting_b", "check": "feasibility", "target": "Abandoned Cart SMS", "expected": "existing_with_limitation"},
+  {"case_id": "SC-016", "meeting": "meeting_c_diff", "check": "diff_type", "target": "Native iOS App Wrapper", "expected": "REMOVED"},
+  {"case_id": "SC-017", "meeting": "meeting_c_diff", "check": "diff_type", "target": "Mobile Web Sticky Search", "expected": "MODIFIED"},
+  {"case_id": "SC-018", "meeting": "meeting_c_diff", "check": "diff_type", "target": "24/7 Emergency", "expected": "OUT_OF_SCOPE"},
+  {"case_id": "SC-019", "meeting": "meeting_c_diff", "check": "diff_type", "target": "Salesforce CRM Sync", "expected": "OUT_OF_SCOPE"},
+  {"case_id": "SC-020", "meeting": "approval_gate", "check": "unapproved_export_blocked", "target": "403", "expected": true}
+]

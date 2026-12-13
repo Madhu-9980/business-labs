@@ -1,0 +1,15 @@
+Meeting B — E-Commerce Checkout, Notifications & Payment Gateway
+Date: 2026-12-10
+Participants: Marcus (Client Operations, EuroMarketDir), David (Senior AI Tech Consultant)
+
+[00:00:10] David: Hi Marcus, let's map out your e-commerce and checkout requirements.
+[00:00:22] Marcus: First, we need recurring Stripe subscription checkout working reliably. Right now our test payments fail silently when a card declines or subscription cancels.
+[00:00:58] David: Do you have your Stripe Live API keys and webhook signing secret ready?
+[00:01:10] Marcus: Yes, our finance lead has the Stripe account, we just need it wired properly with webhooks for invoice payments and cancellations.
+[00:01:35] David: What about checkout fields and promo codes?
+[00:01:50] Marcus: We want to collect each business's VAT/Tax ID on the member signup checkout form, and run 20% off launch promo coupon codes.
+[00:02:20] David: Anything else on checkout or notifications?
+[00:02:40] Marcus: Yes, two things. First, we want automated order receipt emails customized with our brand, plus outgoing webhook alerts to our CRM when a paid order completes. Second, we sell in Europe and India—we want dynamic multi-currency checkout showing EUR, GBP, and INR prices simultaneously.
+[00:03:20] David: And any SMS reminders?
+[00:03:35] Marcus: Oh, yes—automated 3-step abandoned cart SMS reminders at 1 hour, 24 hours, and 72 hours if someone drops off mid-signup.
+[00:04:05] David: Thanks, Marcus. We will check what Brilliant Directories supports natively versus what requires custom development or third-party integrations like Zapier/Twilio.

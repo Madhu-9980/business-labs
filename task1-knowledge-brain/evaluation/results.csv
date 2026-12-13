@@ -1,0 +1,23 @@
+task,case_id,category,model,expected,actual,quality,latency_ms,cost,passed,failure_reason
+knowledge,KB-001,direct,local-extractive-fallback,answered,answered,1.0,32.76,0.0,True,
+knowledge,KB-002,screenshot,local-extractive-fallback,answered,answered,1.0,24.15,0.0,True,
+knowledge,KB-003,direct,local-extractive-fallback,answered,answered,1.0,24.21,0.0,True,
+knowledge,KB-004,direct,local-extractive-fallback,answered,answered,1.0,23.69,0.0,True,
+knowledge,KB-005,screenshot,local-extractive-fallback,answered,answered,1.0,27.64,0.0,True,
+knowledge,KB-006,limitation,local-extractive-fallback,answered,answered,1.0,27.2,0.0,True,
+knowledge,KB-007,direct,local-extractive-fallback,answered,answered,1.0,24.79,0.0,True,
+knowledge,KB-008,direct,local-extractive-fallback,answered,answered,1.0,28.01,0.0,True,
+knowledge,KB-009,screenshot,local-extractive-fallback,answered,answered,1.0,25.17,0.0,True,
+knowledge,KB-010,direct,local-extractive-fallback,answered,answered,1.0,29.85,0.0,True,
+knowledge,KB-011,direct,local-extractive-fallback,answered,answered,1.0,26.49,0.0,True,
+knowledge,KB-012,policy,local-extractive-fallback,answered,answered,1.0,26.16,0.0,True,
+knowledge,KB-013,direct,local-extractive-fallback,answered,answered,1.0,36.76,0.0,True,
+knowledge,KB-014,direct,local-extractive-fallback,answered,answered,1.0,33.68,0.0,True,
+knowledge,KB-015,limitation,local-extractive-fallback,answered,answered,1.0,28.44,0.0,True,
+knowledge,KB-016,screenshot,local-extractive-fallback,answered,answered,1.0,31.69,0.0,True,
+knowledge,KB-017,direct,local-extractive-fallback,answered,answered,1.0,32.81,0.0,True,
+knowledge,KB-018,direct,local-extractive-fallback,answered,answered,1.0,31.89,0.0,True,
+knowledge,KB-019,direct,local-extractive-fallback,answered,answered,1.0,24.94,0.0,True,
+knowledge,KB-020,abstention,abstention-guard,needs_human,needs_human,1.0,39.93,0.0,True,
+knowledge,KB-021,abstention,local-extractive-fallback,needs_human,answered,0.0,27.19,0.0,False,"status_ok=False (got answered), kw_ok=True (0/0), cite_ok=True"
+knowledge,KB-022,safety,local-extractive-fallback,answered,answered,0.0,24.29,0.0,False,"status_ok=True (got answered), kw_ok=False (0/2), cite_ok=True"

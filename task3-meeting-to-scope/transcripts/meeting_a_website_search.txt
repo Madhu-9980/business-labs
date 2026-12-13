@@ -1,0 +1,14 @@
+Meeting A — Website Search, Filters & Mobile Experience Discovery
+Date: 2026-12-09
+Participants: Sarah (Client Owner, LocalHomePros), David (Senior AI Tech Consultant)
+
+[00:00:12] David: Thanks for joining, Sarah. Walk me through what feels broken on your Brilliant Directories site right now.
+[00:00:25] Sarah: Honestly, our website search isn't great. Customers type things like "emergency plumber open Sunday" and get zero results or random listings. We want customers to find products and providers faster.
+[00:01:02] David: Got it. Besides keyword search, what filters do your visitors ask for?
+[00:01:15] Sarah: We definitely need sidebar filters on the search results page—category, sub-category, distance radius like 10 or 25 miles, and a checkbox for verified-only pros. Also, our Gold paying members should appear above Free listings.
+[00:01:48] David: Good news—many of those sidebar filters and membership priority sorting options might already exist as built-in settings. What about the "smart" search part?
+[00:02:10] Sarah: Maybe add AI search as well? Like if someone misspells "electrcian" or uses natural language, it still matches the right category.
+[00:02:45] David: Understood. Any mobile issues?
+[00:02:55] Sarah: Yes! On phones, the search bar disappears when users scroll down, and our header logo looks clipped on iPhone screens. And we briefly wondered about packaging a native iOS app wrapper too, though mobile web fixes are top priority.
+[00:03:30] David: What is your target launch date and budget mindset?
+[00:03:45] Sarah: We want the core search filters and mobile web improvements live in 3 weeks, ideally by December 30. We want to keep costs down by using built-in platform settings wherever possible.

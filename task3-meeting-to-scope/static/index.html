@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task 3 — Meeting to Scope Builder</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --muted:#94a3b8; --text:#f1f5f9; --accent:#34d399; --warn:#f59e0b; --err:#ef4444; --border:#334155; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); }
+    header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; background:#020617; border-bottom:1px solid var(--border); }
+    header h1 { margin:0; font-size:18px; }
+    nav a { color:var(--accent); text-decoration:none; margin-left:16px; font-size:13px; }
+    .container { max-width:1280px; margin:18px auto; padding:0 16px; display:grid; grid-template-columns: 380px 1fr; gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
+    h2 { margin:0 0 10px; font-size:15px; color:var(--accent); }
+    input, textarea, select { width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:#0f172a; color:var(--text); font-size:13px; margin-bottom:8px; }
+    button { background:var(--accent); color:#020617; border:none; border-radius:8px; padding:9px 13px; font-weight:700; cursor:pointer; font-size:13px; }
+    button.sec { background:#334155; color:var(--text); }
+    button.warn { background:var(--warn); color:#020617; }
+    .meta { color:var(--muted); font-size:12px; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .b-cfg { background:rgba(52,211,153,.18); color:var(--accent); }
+    .b-lim { background:rgba(245,158,11,.18); color:var(--warn); }
+    .b-cus { background:rgba(239,68,68,.2); color:var(--err); }
+    table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
+    th, td { border-bottom:1px solid var(--border); padding:7px 6px; text-align:left; vertical-align:top; }
+    @media (max-width: 960px) { .container { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>📋 Task 3 — Meeting to Scope of Work (Screen 3)</h1>
+  <nav>
+    <a href="http://127.0.0.1:8000">Portal</a>
+    <a href="http://127.0.0.1:8001">Screen 1: Knowledge Brain</a>
+    <a href="http://127.0.0.1:8002">Screen 2: Inbox Agent</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>1. Meeting Transcript Input</h2>
+    <div id="kbStatus" class="meta" style="margin-bottom:8px;">Checking Task 1 Knowledge Brain...</div>
+    <label class="meta">Load Role-Played Sample Transcript:</label>
+    <select id="sampleSelect" onchange="loadSample()">
+      <option value="">-- Choose Sample Transcript --</option>
+    </select>
+    <label class="meta">Link to Existing Project (for Follow-Up Scope Diff):</label>
+    <select id="projectSelect">
+      <option value="">New Project (Create Baseline)</option>
+    </select>
+    <input id="projectName" placeholder="Project Name (e.g. LocalHomePros Search Upgrade)" value="LocalHomePros Search & Mobile Upgrade" />
+    <input id="meetingTitle" placeholder="Meeting Title" value="Meeting A — Discovery" />
+    <textarea id="transcriptText" rows="11" placeholder="Paste meeting transcript with speaker names & timestamps..."></textarea>
+    <div style="display:flex; gap:8px;">
+      <input id="hourlyRate" type="number" value="85" style="width:110px;" title="Hourly Rate (USD)" />
+      <button onclick="generateScope()">Run Multi-Agent Scope Team</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Requirements, Feasibility, Estimates &amp; Approval</h2>
+    <div id="outputArea" class="meta">Select a sample transcript (Meeting A, then approve it, then link Meeting C to see Follow-Up Scope Diff!)</div>
+  </div>
+</div>
+
+<script>
+let samples = [];
+let currentProjectId = null;
+let currentVersion = null;
+
+async function init() {
+  const [hRes, tRes, pRes] = await Promise.all([
+    fetch('/health'), fetch('/api/transcripts'), fetch('/api/projects')
+  ]);
+  const h = await hRes.json();
+  const t = await tRes.json();
+  const p = await pRes.json();
+
+  document.getElementById('kbStatus').innerHTML = h.knowledge_brain?.ok
+    ? `<span style="color:#34d399;">● Task 1 Knowledge Brain Connected</span> • Claude: ${h.live_claude_enabled ? 'Live' : 'Local Multi-Agent Fallback'}`
+    : `<span style="color:#ef4444;">● Task 1 Knowledge Brain Unavailable (${h.knowledge_brain?.error || 'offline'})</span>`;
+
+  samples = t.transcripts || [];
+  const sel = document.getElementById('sampleSelect');
+  samples.forEach((s, idx) => {
+    const opt = document.createElement('option');
+    opt.value = String(idx);
+    opt.textContent = s.title;
+    sel.appendChild(opt);
+  });
+
+  refreshProjects(p.projects || []);
+}
+
+function refreshProjects(projects) {
+  const psel = document.getElementById('projectSelect');
+  psel.innerHTML = '<option value="">New Project (Create Baseline)</option>';
+  projects.forEach(pr => {
+    const opt = document.createElement('option');
+    opt.value = pr.project_id;
+    opt.textContent = `${pr.project_name} (${pr.project_id}) ${pr.approved_baseline_version ? '[Baseline v' + pr.approved_baseline_version + ']' : '[Unapproved]'}`;
+    psel.appendChild(opt);
+  });
+}
+
+function loadSample() {
+  const idx = document.getElementById('sampleSelect').value;
+  if (idx === '') return;
+  const s = samples[Number(idx)];
+  document.getElementById('meetingTitle').value = s.title;
+  document.getElementById('transcriptText').value = s.text;
+}
+
+async function generateScope() {
+  const project_id = document.getElementById('projectSelect').value || null;
+  const project_name = document.getElementById('projectName').value.trim() || 'Client Project';
+  const meeting_title = document.getElementById('meetingTitle').value.trim() || 'Discovery Meeting';
+  const transcript_text = document.getElementById('transcriptText').value.trim();
+  const hourly_rate = Number(document.getElementById('hourlyRate').value || 85);
+  if (!transcript_text) return;
+
+  const out = document.getElementById('outputArea');
+  out.innerHTML = 'Running Transcript Analyst → Task 1 Feasibility → Scope → Estimation → Proposal Agents...';
+
+  const res = await fetch('/api/scope/generate', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({project_id, project_name, meeting_title, transcript_text, hourly_rate, currency: 'USD'})
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    out.innerHTML = `<div style="color:#ef4444;">Error: ${esc(data.detail || 'Failed')}</div>`;
+    return;
+  }
+  currentProjectId = data.project_id;
+  currentVersion = data.version_num;
+  renderResult(data);
+
+  const pRes = await fetch('/api/projects');
+  const pData = await pRes.json();
+  refreshProjects(pData.projects || []);
+  document.getElementById('projectSelect').value = currentProjectId;
+}
+
+function renderResult(data) {
+  const art = data.artifact;
+  const prop = art.proposal;
+  let html = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div>
+        <strong>${esc(data.project_name)}</strong> (${data.project_id} • v${data.version_num})
+        <span class="badge ${data.approved ? 'b-cfg' : 'b-lim'}">${data.approved ? 'APPROVED BASELINE' : 'PENDING HUMAN APPROVAL'}</span>
+      </div>
+      <div>
+        <button onclick="approveCurrent()">Approve &amp; Lock Baseline</button>
+        <button class="sec" onclick="testExport()">Export Client Proposal</button>
+      </div>
+    </div>
+    <div id="approvalMsg" class="meta" style="margin-bottom:8px;">
+      Model: ${data.model_used} • Chunks: ${art.chunk_count} • KB Available: ${data.kb_available}
+    </div>
+  `;
+
+  if (data.diff) {
+    html += `<div style="background:#0f172a;border:1px solid #f59e0b;border-radius:8px;padding:10px;margin-bottom:12px;">
+      <strong style="color:#f59e0b;">🔄 Follow-Up Scope Diff vs Approved Baseline v${data.diff.baseline_version}</strong>
+      <div class="meta">${esc(data.diff.summary)}</div>
+      <table><tr><th>Type</th><th>Req</th><th>Summary</th><th>Δ Likely Hrs</th><th>Extra Quote?</th></tr>
+      ${data.diff.items.map(i => `<tr>
+        <td><span class="badge ${i.change_type === 'OUT_OF_SCOPE' || i.change_type === 'REMOVED' ? 'b-cus' : (i.change_type === 'MODIFIED' || i.change_type === 'ADDED' ? 'b-lim' : 'b-cfg')}">${i.change_type}</span></td>
+        <td>${i.req_id}</td>
+        <td>${esc(i.summary)}</td>
+        <td>${i.delta_likely_hours > 0 ? '+' : ''}${i.delta_likely_hours}h</td>
+        <td>${i.needs_extra_quote ? 'YES' : 'No'}</td>
+      </tr>`).join('')}
+      </table>
+    </div>`;
+  }
+
+  html += `<h3 style="font-size:13px;color:#34d399;margin:10px 0 4px;">Extracted Requirements &amp; Task 1 Feasibility</h3>
+    <table><tr><th>ID</th><th>Requirement</th><th>Feasibility (via Task 1)</th><th>Source Quote</th></tr>
+    ${art.requirements.map(r => {
+      const cls = r.feasibility === 'existing_configuration' ? 'b-cfg' : (r.feasibility === 'existing_with_limitation' ? 'b-lim' : 'b-cus');
+      return `<tr>
+        <td>${r.req_id}</td>
+        <td><strong>${esc(r.title)}</strong><div class="meta">${esc(r.description)}</div></td>
+        <td><span class="badge ${cls}">${r.feasibility}</span><div class="meta">${esc(r.feasibility_evidence)}</div></td>
+        <td class="meta">[${esc(r.timestamp)} ${esc(r.speaker)}] "${esc(r.source_quote)}"</td>
+      </tr>`;
+    }).join('')}
+    </table>`;
+
+  html += `<h3 style="font-size:13px;color:#34d399;margin:12px 0 4px;">Task Hour Estimates (Low / Likely / High)</h3>
+    <table><tr><th>Task</th><th>Low</th><th>Likely</th><th>High</th><th>Reasoning</th></tr>
+    ${art.tasks.map(t => `<tr>
+      <td><strong>${esc(t.task_name)}</strong></td>
+      <td>${t.low_hours}h</td><td>${t.likely_hours}h</td><td>${t.high_hours}h</td>
+      <td class="meta">${esc(t.reasoning)}</td>
+    </tr>`).join('')}
+    </table>`;
+
+  html += `<h3 style="font-size:13px;color:#34d399;margin:12px 0 4px;">Client Proposal Preview</h3>
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;">
+      <div><strong>Total Effort:</strong> ${prop.total_low_hours}h / <b>${prop.total_likely_hours}h</b> / ${prop.total_high_hours}h</div>
+      <div><strong>Estimated Price:</strong> ${esc(prop.estimated_price_range)}</div>
+      <div class="meta" style="margin-top:4px;">${esc(prop.executive_summary)}</div>
+      <div class="meta" style="margin-top:4px;"><strong>Exclusions:</strong> ${esc((art.scope.explicit_exclusions || []).join(' | '))}</div>
+      <div class="meta" style="margin-top:4px;"><strong>Open Questions:</strong> ${esc((art.scope.open_questions_and_risks || []).join(' | '))}</div>
+    </div>`;
+
+  document.getElementById('outputArea').innerHTML = html;
+}
+
+async function approveCurrent() {
+  if (!currentProjectId || !currentVersion) return;
+  const res = await fetch(`/api/projects/${currentProjectId}/versions/${currentVersion}/approve`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({reviewer: 'Senior Consultant', notes: 'Reviewed feasibility and estimates.'})
+  });
+  const out = await res.json();
+  document.getElementById('approvalMsg').innerHTML =
+    `<span style="color:#34d399;">✅ Approved Baseline v${out.approved_baseline_version} by ${esc(out.reviewer)} at ${out.approved_at}</span>`;
+  const pRes = await fetch('/api/projects');
+  const pData = await pRes.json();
+  refreshProjects(pData.projects || []);
+  document.getElementById('projectSelect').value = currentProjectId;
+}
+
+async function testExport() {
+  if (!currentProjectId || !currentVersion) return;
+  const res = await fetch(`/api/projects/${currentProjectId}/versions/${currentVersion}/export`);
+  const data = await res.json();
+  if (!res.ok) {
+    alert(`Blocked (HTTP ${res.status}): ${data.detail}`);
+    return;
+  }
+  alert(`Exported Approved Proposal v${data.version_num} (Approved by ${data.approved_by})!`);
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Tech Consultant</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #1e293b;
+      --card-alt: #0f172a;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --purple: #a78bfa;
+      --emerald: #34d399;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Top App Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 24px; background: rgba(2, 6, 23, 0.94); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--primary), var(--emerald));
+      display: grid; place-items: center; color: #020617; font-weight: 900; font-size: 16px;
+    }
+    .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .tabs { display: flex; gap: 6px; background: var(--card-alt); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+
+    .status-strip { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .dot-ok { background: var(--ok); }
+    .dot-err { background: var(--err); }
+
+    /* Layout */
+    .main { max-width: 1360px; margin: 20px auto; padding: 0 20px 40px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; align-items: start; }
+    .grid-3 { display: grid; grid-template-columns: 340px 1fr 330px; gap: 16px; align-items: start; }
+    .grid-scope { display: grid; grid-template-columns: 390px 1fr; gap: 18px; align-items: start; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+    .card h3 { margin: 14px 0 8px; font-size: 13px; color: var(--primary); text-transform: uppercase; letter-spacing: .04em; }
+
+    /* Controls */
+    input, textarea, select {
+      width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card-alt); color: var(--text); font-size: 13px; margin-bottom: 8px;
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > input, .row > select { margin-bottom: 0; }
+
+    button.btn {
+      background: var(--primary); color: #020617; border: none; border-radius: 8px;
+      padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      transition: opacity .15s;
+    }
+    button.btn:hover { opacity: .9; }
+    button.btn:disabled { opacity: .45; cursor: not-allowed; }
+    button.btn-sec { background: #334155; color: var(--text); }
+    button.btn-ok { background: var(--ok); color: #020617; }
+    button.btn-warn { background: var(--warn); color: #020617; }
+    button.btn-err { background: var(--err); color: #fff; }
+    button.btn-sm { padding: 5px 10px; font-size: 11px; }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .pill {
+      background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    }
+    .pill:hover { border-color: var(--primary); color: var(--primary); }
+
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .b-ok { background: rgba(34,197,94,.18); color: var(--ok); }
+    .b-warn { background: rgba(245,158,11,.18); color: var(--warn); }
+    .b-err { background: rgba(239,68,68,.2); color: var(--err); }
+    .b-info { background: rgba(56,189,248,.18); color: var(--primary); }
+
+    .meta { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .box { background: var(--card-alt); border: 1px solid var(--border); border-radius: 9px; padding: 11px; margin-top: 8px; }
+    .list-item {
+      border: 1px solid var(--border); background: var(--card-alt); border-radius: 8px;
+      padding: 10px; margin-bottom: 8px; cursor: pointer; font-size: 13px;
+    }
+    .list-item:hover, .list-item.selected { border-color: var(--primary); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+
+    .bar-wrap { height: 7px; background: var(--card-alt); border-radius: 999px; overflow: hidden; margin: 4px 0; }
+    .bar-fill { height: 100%; background: var(--ok); transition: width .25s; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 50;
+      background: #0f172a; border: 1px solid var(--primary); color: var(--text);
+      padding: 10px 16px; border-radius: 10px; font-size: 13px; display: none;
+      box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    }
+
+    @media (max-width: 1080px) {
+      .grid-2, .grid-3, .grid-scope { grid-template-columns: 1fr; }
+      .topbar { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">AI</div>
+    <div>
+      <div class="brand-name">AI Tech Consultant</div>
+      <div class="brand-sub">Unified Product Knowledge, Customer Inbox &amp; Project Scoping</div>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('knowledge', this)">Knowledge Base</button>
+    <button class="tab-btn" onclick="switchTab('inbox', this)">Customer Inbox</button>
+    <button class="tab-btn" onclick="switchTab('scope', this)">Scope &amp; Proposals</button>
+  </nav>
+
+  <div class="status-strip" id="globalStatus">Connecting...</div>
+</header>
+
+<main class="main">
+
+  <!-- ==================== TAB 1: KNOWLEDGE BASE ==================== -->
+  <section id="tab-knowledge" class="panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>Ask Product Knowledge</span>
+          <button class="btn btn-sec btn-sm" onclick="toggleArticlesDrawer()">Browse Indexed Articles</button>
+        </h2>
+
+        <div class="pill-row">
+          <span class="pill" onclick="askSample('How do I upload a new website logo and resize it for mobile?')">Logo &amp; Mobile Resize</span>
+          <span class="pill" onclick="askSample('What does the Stripe payment settings screenshot show for webhooks?')">Stripe Screenshot Fields</span>
+          <span class="pill" onclick="askSample('Does Brilliant Directories have built-in sidebar search filters or AI semantic search?')">Search Filters vs. AI</span>
+          <span class="pill" onclick="askSample('How do I issue a refund for a member invoice?')">Issuing Refunds</span>
+          <span class="pill" onclick="askSample('What is our enterprise SLA penalty clause for 99.99% uptime?')">Test Unknown Question (Escalate)</span>
+        </div>
+
+        <div class="row">
+          <input id="kbQuestion" placeholder="Ask about settings, billing, webhooks, search filters, or screenshots..." onkeydown="if(event.key==='Enter') askKnowledge()" />
+          <button class="btn" id="kbAskBtn" onclick="askKnowledge()">Ask</button>
+        </div>
+
+        <div id="kbAnswerArea" style="margin-top:12px;">
+          <div class="meta">Ask any product question above to see grounded answers, article citations, and screenshot descriptions.</div>
+        </div>
+
+        <div id="articlesDrawer" class="box" style="display:none; margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong>Indexed Help Center Articles</strong>
+            <button class="btn btn-sec btn-sm" onclick="document.getElementById('articlesDrawer').style.display='none'">Close</button>
+          </div>
+          <div id="articlesList" class="meta">Loading articles...</div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="card">
+          <h2>
+            <span>Knowledge Sync &amp; Health</span>
+            <button class="btn btn-sec btn-sm" onclick="loadKnowledgeStatus()">Refresh</button>
+          </h2>
+          <div id="kbStats" class="meta">Loading status...</div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn btn-sec" onclick="runSync(true)">Run Incremental Sync</button>
+            <button class="btn btn-sec" onclick="runSync(false)">Run Full Sync</button>
+          </div>
+          <div id="syncOutput" class="meta" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Expert Escalation Queue</span>
+            <button class="btn btn-sec btn-sm" onclick="loadEscalations()">Reload</button>
+          </h2>
+          <div class="meta" style="margin-bottom:8px;">Questions the AI could not verify appear here. Resolving one feeds the answer back into memory immediately.</div>
+          <div id="escalationsList" style="max-height:360px; overflow:auto;">Loading...</div>
+        </div>
+
+        <div class="card">
+          <h2>Knowledge Prompt Versions</h2>
+          <div id="kbPromptsList" class="meta">Loading...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: CUSTOMER INBOX ==================== -->
+  <section id="tab-inbox" class="panel">
+    <div class="grid-3">
+      <div class="card">
+        <h2>
+          <span>Customer Emails</span>
+          <span id="emailCountBadge" class="badge b-info">0</span>
+        </h2>
+        <input id="emailSearch" placeholder="Search subject or sender..." oninput="renderEmailQueue()" />
+        <select id="emailCatFilter" onchange="renderEmailQueue()">
+          <option value="all">All Categories (7)</option>
+          <option value="how_to">How-To</option>
+          <option value="troubleshooting">Troubleshooting</option>
+          <option value="project_request">Project Request</option>
+          <option value="refund_cancellation">Refund / Cancellation</option>
+          <option value="complaint">Complaint</option>
+          <option value="quote_request">Quote Request</option>
+          <option value="follow_up">Follow-Up</option>
+        </select>
+        <button class="btn btn-sec" style="width:100%; margin-bottom:10px;" onclick="clearEmailComposer()">+ Compose Custom Email</button>
+        <div id="emailQueue" style="max-height:540px; overflow:auto;">Loading emails...</div>
+      </div>
+
+      <div class="card">
+        <h2>Draft &amp; Human Review</h2>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="inSender" placeholder="customer@company.com" />
+          <input id="inSubject" placeholder="Email subject" />
+        </div>
+        <textarea id="inBody" rows="4" placeholder="Select an email on the left or type a new customer inquiry..."></textarea>
+        <button class="btn" id="inDraftBtn" onclick="generateInboxDraft()">Generate Grounded Draft</button>
+
+        <div id="inDraftPanel" style="display:none; margin-top:14px;">
+          <div id="inBadges" style="margin-bottom:8px;"></div>
+          <div id="inAlert" class="meta" style="color:var(--warn); margin-bottom:6px;"></div>
+          <div id="inEvidence" class="box meta" style="margin-bottom:10px;"></div>
+
+          <label class="meta">Suggested Reply (edit text to teach the agent or reset streak):</label>
+          <textarea id="inReplyText" rows="8"></textarea>
+          <input id="inReason" placeholder="Optional feedback note (e.g., 'Shorten opening and add direct link')" />
+
+          <div class="row" style="flex-wrap:wrap;">
+            <button class="btn btn-ok" onclick="submitInboxReview('approved')">Approve &amp; Send</button>
+            <button class="btn btn-warn" onclick="submitInboxReview('edited')">Save Edit &amp; Send</button>
+            <button class="btn btn-sec" onclick="submitInboxReview('escalated')">Escalate to Expert</button>
+            <button class="btn btn-err" onclick="submitInboxReview('rejected')">Reject Draft</button>
+          </div>
+          <div id="inReviewFeedback" class="meta" style="margin-top:8px;"></div>
+        </div>
+
+        <h3 style="margin-top:18px;">Recent Reviewed Emails</h3>
+        <div id="inHistory" class="meta" style="max-height:200px; overflow:auto;">No reviews recorded yet.</div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="card">
+          <h2>Auto-Send Readiness (20/20)</h2>
+          <div class="meta" style="margin-bottom:10px;">Categories unlock auto-send after 20 consecutive unchanged approvals. Financial, complaint, and quote emails stay locked for human review.</div>
+          <div id="inAutonomyList">Loading...</div>
+        </div>
+
+        <div class="card">
+          <h2>Learned Rules &amp; Prompt Versions</h2>
+          <div id="inLessonsList" class="meta">Loading...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: SCOPE & PROPOSALS ==================== -->
+  <section id="tab-scope" class="panel">
+    <div class="grid-scope">
+      <div class="card">
+        <h2>Meeting Transcript Input</h2>
+        <label class="meta">Load Sample Client Meeting:</label>
+        <select id="scSampleSelect" onchange="loadSampleTranscript()">
+          <option value="">-- Choose a sample meeting --</option>
+        </select>
+
+        <label class="meta">Upload Transcript File (.txt):</label>
+        <input type="file" accept=".txt,.md" onchange="uploadTranscriptFile(event)" />
+
+        <label class="meta">Link to Existing Project (for Follow-Up Scope Diff):</label>
+        <select id="scProjectSelect" onchange="onSelectProject()">
+          <option value="">New Project (Create Baseline)</option>
+        </select>
+
+        <input id="scProjectName" placeholder="Project Name" value="LocalHomePros Search & Mobile Upgrade" />
+        <input id="scMeetingTitle" placeholder="Meeting Title" value="Meeting A — Discovery" />
+        <textarea id="scTranscript" rows="10" placeholder="Paste meeting transcript with speaker names and timestamps..."></textarea>
+
+        <div class="row" style="margin-bottom:10px;">
+          <input id="scRate" type="number" value="85" min="10" max="1000" title="Hourly Rate" />
+          <select id="scCurrency" style="width:120px;">
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="INR">INR</option>
+          </select>
+        </div>
+
+        <button class="btn" style="width:100%;" id="scGenBtn" onclick="generateScope()">Generate Scope, Estimates &amp; Proposal</button>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Scope, Feasibility, Estimates &amp; Approval</span>
+          <span id="scVersionBadge"></span>
+        </h2>
+
+        <div id="scActionBar" style="display:none; margin-bottom:12px;" class="box">
+          <div class="row" style="flex-wrap:wrap; justify-content:space-between;">
+            <div class="row" style="flex:1; min-width:220px;">
+              <input id="scReviewer" value="Senior Consultant" placeholder="Reviewer name" style="max-width:190px;" />
+              <button class="btn btn-ok" onclick="approveScopeVersion()">Approve &amp; Lock Baseline</button>
+            </div>
+            <div class="row">
+              <button class="btn btn-sec" onclick="exportProposal(false)">Preview Approved Export</button>
+              <button class="btn btn-sec" onclick="exportProposal(true)">Download Proposal (.md)</button>
+            </div>
+          </div>
+          <div id="scApprovalBanner" class="meta" style="margin-top:8px;"></div>
+        </div>
+
+        <div id="scOutputArea" class="meta">
+          Choose a sample meeting on the left (try <b>Meeting A</b>, click <b>Approve &amp; Lock Baseline</b>, then select <b>Meeting C</b> linked to the same project to inspect the Follow-Up Scope Diff).
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ==================== SHARED UTILITIES ====================
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3500);
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+async function refreshGlobalStatus() {
+  try {
+    const r = await fetch('/api/overview');
+    const o = await r.json();
+    const parts = [
+      ['Knowledge', o.knowledge?.online],
+      ['Inbox', o.inbox?.online],
+      ['Scoping', o.scope?.online]
+    ];
+    document.getElementById('globalStatus').innerHTML = parts.map(([label, ok]) =>
+      `<span><span class="dot ${ok ? 'dot-ok' : 'dot-err'}"></span>${label}</span>`
+    ).join('');
+  } catch {
+    document.getElementById('globalStatus').innerHTML = '<span class="dot dot-err"></span>Offline';
+  }
+}
+
+// ==================== KNOWLEDGE BASE ====================
+function askSample(q) {
+  document.getElementById('kbQuestion').value = q;
+  askKnowledge();
+}
+
+async function askKnowledge() {
+  const q = document.getElementById('kbQuestion').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('kbAskBtn');
+  const box = document.getElementById('kbAnswerArea');
+  btn.disabled = true;
+  box.innerHTML = '<div class="meta">Searching articles and screenshots...</div>';
+  try {
+    const res = await fetch('/kb/query', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question: q, top_k: 4, include_images: true, caller: 'unified-ui'})
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || d.error || 'Query failed');
+
+    const statusBadge = d.needs_human
+      ? `<span class="badge b-warn">Escalated to Human Expert (${esc(d.escalation_id)})</span>`
+      : `<span class="badge b-ok">Verified Answer • ${(d.confidence * 100).toFixed(0)}% Confidence</span>`;
+
+    let html = `
+      <div class="box">
+        <div style="margin-bottom:8px;">${statusBadge}</div>
+        <div style="font-size:14px; line-height:1.55;">${esc(d.answer)}</div>
+        <div class="meta" style="margin-top:8px;">Model: ${esc(d.model_used)} • ${d.latency_ms} ms • Prompt ${esc(d.prompt_version)}</div>
+      </div>
+    `;
+
+    if (d.sources && d.sources.length) {
+      html += `<h3>Supporting Articles &amp; Screenshots</h3>`;
+      for (const s of d.sources) {
+        html += `<div class="box">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>${esc(s.title)}</strong>
+            <span class="badge b-info">${(s.relevance * 100).toFixed(0)}% match</span>
+          </div>
+          <div class="meta"><a href="${esc(s.url)}" target="_blank" style="color:var(--primary);">${esc(s.url)}</a></div>
+          <div class="meta" style="margin-top:4px;">${esc(s.snippet)}</div>`;
+        if (s.image_refs && s.image_refs.length) {
+          for (const im of s.image_refs) {
+            html += `<div class="meta" style="color:var(--primary); margin-top:6px;">🖼️ <b>Screenshot Insight:</b> ${esc(im.vision_description || im.alt_text)}</div>`;
+          }
+        }
+        html += `</div>`;
+      }
+    }
+    box.innerHTML = html;
+    loadEscalations();
+    loadKnowledgeStatus();
+  } catch (e) {
+    box.innerHTML = `<div class="box" style="border-color:var(--err); color:var(--err);">Error: ${esc(e.message)}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function loadKnowledgeStatus() {
+  try {
+    const [hRes, sRes, pRes] = await Promise.all([
+      fetch('/kb/health'), fetch('/kb/ingestion/status'), fetch('/kb/prompts')
+    ]);
+    const h = await hRes.json();
+    const s = await sRes.json();
+    const p = await pRes.json();
+    const modeLabel = h.active_provider === 'claude' ? 'Claude Live' : (h.active_provider === 'gemini' ? 'Gemini Live' : 'Local Fallback');
+    document.getElementById('kbStats').innerHTML =
+      `Articles: <b>${h.articles_indexed}</b> • Chunks: <b>${h.chunks_indexed}</b> • Screenshots: <b>${h.images_indexed}</b> • Open Escalations: <b>${h.open_escalations}</b> • Mode: <b>${modeLabel}</b>`;
+    const last = s.runs && s.runs[0];
+    document.getElementById('syncOutput').textContent = last
+      ? `Last sync (${last.mode}): +${last.added} added, ${last.updated} updated, ${last.removed} removed (${last.status}). ${last.notes || ''}`
+      : 'Ready.';
+
+    document.getElementById('kbPromptsList').innerHTML = (p.prompts || []).map(pr => `
+      <div style="margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div><b>${esc(pr.prompt_name)} ${esc(pr.version)}</b> <span class="meta">— ${esc(pr.notes)}</span></div>
+        ${pr.active ? '<span class="badge b-ok">ACTIVE</span>' : `<button class="btn btn-sec btn-sm" onclick="rollbackKbPrompt('${esc(pr.prompt_name)}','${esc(pr.version)}')">Activate</button>`}
+      </div>
+    `).join('');
+  } catch (e) {
+    document.getElementById('kbStats').textContent = 'Knowledge service unavailable.';
+  }
+}
+
+async function runSync(incremental) {
+  document.getElementById('syncOutput').textContent = 'Running polite sitemap sync...';
+  const res = await fetch('/kb/ingestion/run', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({incremental, max_pages: 20, analyze_images: true, use_seed_on_network_error: true})
+  });
+  const d = await res.json();
+  showToast(`Sync complete: +${d.added} added, ${d.updated} updated, ${d.removed} removed`);
+  await loadKnowledgeStatus();
+}
+
+async function toggleArticlesDrawer() {
+  const drawer = document.getElementById('articlesDrawer');
+  if (drawer.style.display === 'block') {
+    drawer.style.display = 'none';
+    return;
+  }
+  drawer.style.display = 'block';
+  const res = await fetch('/kb/articles?limit=30');
+  const d = await res.json();
+  document.getElementById('articlesList').innerHTML = (d.articles || []).map(a => `
+    <div style="border-bottom:1px solid var(--border); padding:6px 0;">
+      <strong>${esc(a.title)}</strong> <span class="badge b-info">${a.chunk_count} chunks</span> <span class="badge b-ok">${a.image_count} images</span>
+      <div class="meta">${esc(a.category)} • <a href="${esc(a.url)}" target="_blank" style="color:var(--primary);">${esc(a.url)}</a></div>
+    </div>
+  `).join('') || 'No indexed articles found.';
+}
+
+async function loadEscalations() {
+  const res = await fetch('/kb/escalations');
+  const d = await res.json();
+  const list = d.escalations || [];
+  document.getElementById('escalationsList').innerHTML = list.length ? list.map(e => `
+    <div class="box">
+      <div style="display:flex; justify-content:space-between;">
+        <span class="badge ${e.status === 'open' ? 'b-warn' : 'b-ok'}">${esc(e.escalation_id)} • ${e.status.toUpperCase()}</span>
+        <span class="meta">${esc(e.caller)}</span>
+      </div>
+      <div style="margin:6px 0; font-size:13px;"><strong>${esc(e.question)}</strong></div>
+      <div class="meta">${esc(e.reason)}</div>
+      ${e.status === 'open' ? `
+        <div style="margin-top:8px;">
+          <textarea id="esc-ans-${e.escalation_id}" rows="2" placeholder="Enter verified answer to store in Knowledge Base..."></textarea>
+          <button class="btn btn-ok btn-sm" onclick="resolveEscalation('${e.escalation_id}')">Approve &amp; Index Answer</button>
+        </div>` : `
+        <div class="meta" style="color:var(--ok); margin-top:6px;">Resolved by ${esc(e.expert_name)}: ${esc(e.expert_answer)}</div>`
+      }
+    </div>
+  `).join('') : '<div class="meta">No open escalations.</div>';
+}
+
+async function resolveEscalation(id) {
+  const ans = document.getElementById('esc-ans-' + id).value.trim();
+  if (!ans) { showToast('Please enter an expert answer first.'); return; }
+  await fetch(`/kb/escalations/${id}/resolve`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({expert_name: 'Senior Product Specialist', answer: ans, approve_for_retrieval: true})
+  });
+  showToast(`Escalation ${id} resolved and indexed into memory!`);
+  await loadEscalations();
+  await loadKnowledgeStatus();
+}
+
+async function rollbackKbPrompt(prompt_name, version) {
+  await fetch('/kb/prompts/rollback', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({prompt_name, version})
+  });
+  showToast(`Activated Knowledge prompt ${version}`);
+  await loadKnowledgeStatus();
+}
+
+// ==================== CUSTOMER INBOX ====================
+let inboxEmails = [];
+let currentInteractionId = null;
+
+async function initInbox() {
+  const res = await fetch('/inbox/api/dataset');
+  const d = await res.json();
+  inboxEmails = d.emails || [];
+  renderEmailQueue();
+  await Promise.all([loadAutonomyAndLessons(), loadInboxHistory()]);
+}
+
+function renderEmailQueue() {
+  const q = (document.getElementById('emailSearch').value || '').toLowerCase();
+  const cat = document.getElementById('emailCatFilter').value;
+  const filtered = inboxEmails.filter(e =>
+    (cat === 'all' || e.expectedCategory === cat) &&
+    (!q || e.subject.toLowerCase().includes(q) || e.sender.toLowerCase().includes(q))
+  );
+  document.getElementById('emailCountBadge').textContent = String(filtered.length);
+  document.getElementById('emailQueue').innerHTML = filtered.map(e => `
+    <div class="list-item" onclick="selectInboxEmail('${e.id}', this)">
+      <div style="font-weight:600;">${esc(e.subject)}</div>
+      <div class="meta">${esc(e.sender)}</div>
+      <div style="margin-top:4px;">
+        <span class="badge b-info">${esc(e.expectedCategory)}</span>
+        <span class="badge ${e.expectedRisk === 'low' ? 'b-ok' : (e.expectedRisk === 'medium' ? 'b-warn' : 'b-err')}">${esc(e.expectedRisk)} risk</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function clearEmailComposer() {
+  currentInteractionId = null;
+  document.getElementById('inSender').value = '';
+  document.getElementById('inSubject').value = '';
+  document.getElementById('inBody').value = '';
+  document.getElementById('inDraftPanel').style.display = 'none';
+}
+
+function selectInboxEmail(id, el) {
+  document.querySelectorAll('#emailQueue .list-item').forEach(x => x.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  const e = inboxEmails.find(x => x.id === id);
+  if (!e) return;
+  document.getElementById('inSender').value = e.sender;
+  document.getElementById('inSubject').value = e.subject;
+  document.getElementById('inBody').value = e.body;
+  generateInboxDraft();
+}
+
+async function generateInboxDraft() {
+  const sender = document.getElementById('inSender').value.trim();
+  const subject = document.getElementById('inSubject').value.trim();
+  const body = document.getElementById('inBody').value.trim();
+  if (!sender || !subject || !body) { showToast('Enter sender, subject, and message.'); return; }
+
+  const btn = document.getElementById('inDraftBtn');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/inbox/api/emails/process', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({sender, subject, body})
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Failed to draft reply');
+
+    currentInteractionId = d.interactionId;
+    document.getElementById('inDraftPanel').style.display = 'block';
+    const cls = d.classification;
+    const riskCls = cls.riskLevel === 'low' ? 'b-ok' : (cls.riskLevel === 'medium' ? 'b-warn' : 'b-err');
+    document.getElementById('inBadges').innerHTML = `
+      <span class="badge b-info">${esc(cls.category)}</span>
+      <span class="badge ${riskCls}">${esc(cls.riskLevel)} risk</span>
+      ${cls.promptInjectionDetected ? '<span class="badge b-err">Injection Blocked</span>' : ''}
+      ${d.autoSent ? '<span class="badge b-ok">Auto-Sent Eligible</span>' : '<span class="badge b-warn">Human Review Required</span>'}
+    `;
+
+    document.getElementById('inAlert').textContent = d.knowledgeError
+      ? `⚠ Product Knowledge temporarily unreachable (${d.knowledgeError}). Safe fallback draft generated without unverified claims.`
+      : (d.draft.missingEvidence ? `⚠ ${d.draft.missingEvidence}` : '');
+
+    const srcs = (d.draft.evidenceSources || []).map(s =>
+      `<a href="${esc(s.url)}" target="_blank" style="color:var(--primary);">${esc(s.title)}</a>`
+    ).join(' • ');
+    document.getElementById('inEvidence').innerHTML =
+      `Prompt: <b>${esc(d.promptVersion)}</b> • Model: <b>${esc(d.modelUsed)}</b> • ${d.latencyMs} ms<br/>Cited Help Articles: ${srcs || 'None needed'}`;
+
+    document.getElementById('inReplyText').value = d.draft.suggestedReply;
+    document.getElementById('inReason').value = '';
+    document.getElementById('inReviewFeedback').textContent = '';
+    await loadInboxHistory();
+  } catch (e) {
+    showToast('Error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function submitInboxReview(decision) {
+  if (!currentInteractionId) return;
+  const finalReply = document.getElementById('inReplyText').value;
+  const correctionReason = document.getElementById('inReason').value.trim();
+
+  const res = await fetch(`/inbox/api/interactions/${currentInteractionId}/review`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({decision, finalReply, correctionReason, reviewer: 'Support Lead'})
+  });
+  const out = await res.json();
+
+  if (decision === 'escalated') {
+    await fetch('/kb/escalations', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        question: `${document.getElementById('inSubject').value}: ${document.getElementById('inBody').value.slice(0, 300)}`,
+        reason: correctionReason || 'Escalated by support reviewer from Customer Inbox',
+        caller: 'customer-inbox'
+      })
+    });
+    loadEscalations();
+  }
+
+  document.getElementById('inReviewFeedback').innerHTML =
+    `Recorded as <b>${esc(out.decision)}</b> • Unchanged match: <b>${out.wasUnchanged}</b> (similarity ${out.similarityRatio}) • Category streak: <b>${out.consecutiveUnchanged}/20</b>.`;
+  showToast(`Email ${out.decision}! Streak: ${out.consecutiveUnchanged}/20`);
+  await Promise.all([loadAutonomyAndLessons(), loadInboxHistory()]);
+}
+
+async function loadAutonomyAndLessons() {
+  const res = await fetch('/inbox/api/autonomy');
+  const d = await res.json();
+  document.getElementById('inAutonomyList').innerHTML = (d.categories || []).map(c => {
+    const pct = Math.min(100, Math.round((c.consecutive_unchanged / d.threshold) * 100));
+    let actionHtml = '';
+    if (c.safety_locked) {
+      actionHtml = `<span class="meta">🔒 Safety-locked (Human required)</span>`;
+    } else if (c.autonomy_eligible) {
+      actionHtml = c.auto_send_enabled
+        ? `<button class="btn btn-warn btn-sm" onclick="toggleAutonomy('${c.category}', false)">Disable Auto-Send</button>`
+        : `<button class="btn btn-ok btn-sm" onclick="toggleAutonomy('${c.category}', true)">Enable Auto-Send</button>`;
+    } else {
+      actionHtml = `<span class="meta">Needs ${d.threshold - c.consecutive_unchanged} more unchanged approvals</span>`;
+    }
+    return `<div class="box" style="margin-top:6px;">
+      <div style="display:flex; justify-content:space-between; font-size:12px;">
+        <strong>${esc(c.category)}</strong>
+        <span>${c.consecutive_unchanged}/${d.threshold}</span>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;"></div></div>
+      <div style="margin-top:4px;">${actionHtml}</div>
+    </div>`;
+  }).join('');
+
+  const lessons = (d.lessons || []).slice(0, 5).map(l =>
+    `<div style="margin-bottom:5px;">• <b>${esc(l.category)}:</b> ${esc(l.correction_rule)}</div>`
+  ).join('') || '<div>No feedback rules learned yet. Edit a draft to create one!</div>';
+
+  const prompts = (d.prompts || []).map(p => `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+      <div><b>${esc(p.version)}</b> <span class="meta">— ${esc(p.notes)}</span></div>
+      ${p.active ? '<span class="badge b-ok">ACTIVE</span>' : `<button class="btn btn-sec btn-sm" onclick="rollbackInboxPrompt('${esc(p.version)}')">Activate</button>`}
+    </div>
+  `).join('');
+
+  document.getElementById('inLessonsList').innerHTML = lessons + '<hr style="border-color:var(--border); margin:10px 0;"/>' + prompts;
+}
+
+async function toggleAutonomy(category, enable) {
+  const res = await fetch('/inbox/api/autonomy/toggle', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({category, enable, actor: 'Support Lead'})
+  });
+  const d = await res.json();
+  showToast(d.error || `${category} auto-send ${enable ? 'enabled' : 'disabled'}`);
+  await loadAutonomyAndLessons();
+}
+
+async function rollbackInboxPrompt(version) {
+  await fetch('/inbox/api/prompts/rollback', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({version, actor: 'Support Lead'})
+  });
+  showToast(`Activated Inbox prompt ${version}`);
+  await loadAutonomyAndLessons();
+}
+
+async function loadInboxHistory() {
+  const res = await fetch('/inbox/api/interactions');
+  const d = await res.json();
+  const rows = (d.interactions || []).slice(0, 8);
+  document.getElementById('inHistory').innerHTML = rows.length ? `
+    <table>
+      <tr><th>Subject</th><th>Category</th><th>Status</th><th>Match</th></tr>
+      ${rows.map(r => `<tr>
+        <td>${esc(r.subject)}</td>
+        <td>${esc(r.predicted_category)}</td>
+        <td><span class="badge ${r.decision === 'approved' ? 'b-ok' : (r.decision === 'pending' ? 'b-warn' : 'b-info')}">${esc(r.decision)}</span></td>
+        <td>${r.was_unchanged ? 'Unchanged' : 'Modified'}</td>
+      </tr>`).join('')}
+    </table>` : 'No interactions yet.';
+}
+
+// ==================== SCOPE & PROPOSALS ====================
+let scopeSamples = [];
+let currentProjectId = null;
+let currentVersion = null;
+let lastGeneratedData = null;
+
+async function initScope() {
+  const [tRes, pRes] = await Promise.all([fetch('/scope/api/transcripts'), fetch('/scope/api/projects')]);
+  const t = await tRes.json();
+  const p = await pRes.json();
+  scopeSamples = t.transcripts || [];
+  const sel = document.getElementById('scSampleSelect');
+  scopeSamples.forEach((s, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = s.title;
+    sel.appendChild(opt);
+  });
+  refreshScopeProjects(p.projects || []);
+}
+
+function refreshScopeProjects(projects) {
+  const psel = document.getElementById('scProjectSelect');
+  const prev = psel.value;
+  psel.innerHTML = '<option value="">New Project (Create Baseline)</option>';
+  projects.forEach(pr => {
+    const opt = document.createElement('option');
+    opt.value = pr.project_id;
+    opt.textContent = `${pr.project_name} (${pr.project_id}) ${pr.approved_baseline_version ? '[Baseline v' + pr.approved_baseline_version + ']' : '[Draft]'}`;
+    psel.appendChild(opt);
+  });
+  if (prev) psel.value = prev;
+}
+
+function loadSampleTranscript() {
+  const v = document.getElementById('scSampleSelect').value;
+  if (v === '') return;
+  const s = scopeSamples[Number(v)];
+  document.getElementById('scMeetingTitle').value = s.title;
+  document.getElementById('scTranscript').value = s.text;
+}
+
+function uploadTranscriptFile(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById('scMeetingTitle').value = file.name.replace(/\.[^.]+$/, '');
+    document.getElementById('scTranscript').value = String(reader.result || '');
+  };
+  reader.readAsText(file);
+}
+
+async function onSelectProject() {
+  const pid = document.getElementById('scProjectSelect').value;
+  if (!pid) {
+    currentProjectId = null;
+    return;
+  }
+  const res = await fetch(`/scope/api/projects/${pid}`);
+  if (!res.ok) return;
+  const d = await res.json();
+  document.getElementById('scProjectName').value = d.project.project_name;
+  const latest = d.versions?.[0];
+  if (latest) {
+    currentProjectId = d.project.project_id;
+    currentVersion = latest.version_num;
+    renderScopeResult({
+      project_id: d.project.project_id,
+      project_name: d.project.project_name,
+      version_num: latest.version_num,
+      approved: latest.approved === 1,
+      kb_available: latest.artifact.kb_available,
+      model_used: latest.model_used,
+      latency_ms: latest.latency_ms,
+      artifact: latest.artifact,
+      diff: latest.diff
+    });
+  }
+}
+
+async function generateScope() {
+  const project_id = document.getElementById('scProjectSelect').value || null;
+  const project_name = document.getElementById('scProjectName').value.trim() || 'Client Project';
+  const meeting_title = document.getElementById('scMeetingTitle').value.trim() || 'Client Meeting';
+  const transcript_text = document.getElementById('scTranscript').value.trim();
+  const hourly_rate = Number(document.getElementById('scRate').value || 85);
+  const currency = document.getElementById('scCurrency').value || 'USD';
+  if (transcript_text.length < 20) { showToast('Please enter or load a meeting transcript.'); return; }
+
+  const btn = document.getElementById('scGenBtn');
+  btn.disabled = true;
+  document.getElementById('scOutputArea').innerHTML = '<div class="meta">Analyzing transcript, verifying built-in product feasibility, and estimating hours...</div>';
+
+  try {
+    const res = await fetch('/scope/api/scope/generate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({project_id, project_name, meeting_title, transcript_text, hourly_rate, currency})
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || 'Scope generation failed');
+
+    currentProjectId = d.project_id;
+    currentVersion = d.version_num;
+    renderScopeResult(d);
+    const pRes = await fetch('/scope/api/projects');
+    const pData = await pRes.json();
+    refreshScopeProjects(pData.projects || []);
+    document.getElementById('scProjectSelect').value = currentProjectId;
+    showToast(`Generated Scope v${d.version_num}!`);
+  } catch (e) {
+    document.getElementById('scOutputArea').innerHTML = `<div class="box" style="border-color:var(--err); color:var(--err);">Error: ${esc(e.message)}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderScopeResult(d) {
+  lastGeneratedData = d;
+  const art = d.artifact;
+  const prop = art.proposal;
+
+  document.getElementById('scActionBar').style.display = 'block';
+  document.getElementById('scVersionBadge').innerHTML = d.approved
+    ? `<span class="badge b-ok">${esc(d.project_id)} • v${d.version_num} APPROVED BASELINE</span>`
+    : `<span class="badge b-warn">${esc(d.project_id)} • v${d.version_num} PENDING APPROVAL</span>`;
+
+  document.getElementById('scApprovalBanner').innerHTML =
+    `Model: <b>${esc(d.model_used)}</b> • Transcript Chunks: <b>${art.chunk_count}</b> • Knowledge Check: <b>${d.kb_available ? 'Verified' : 'Unavailable'}</b>`;
+
+  let html = '';
+
+  if (d.diff) {
+    html += `<div class="box" style="border-color:var(--warn); margin-bottom:14px;">
+      <strong style="color:var(--warn);">Follow-Up Scope Comparison vs. Approved Baseline v${d.diff.baseline_version}</strong>
+      <div class="meta" style="margin-top:4px;">${esc(d.diff.summary)}</div>
+      <table>
+        <tr><th>Change</th><th>Req</th><th>Details</th><th>Δ Likely Hrs</th><th>Extra Quote?</th></tr>
+        ${d.diff.items.map(i => `<tr>
+          <td><span class="badge ${i.change_type === 'OUT_OF_SCOPE' || i.change_type === 'REMOVED' ? 'b-err' : (i.change_type === 'MODIFIED' || i.change_type === 'ADDED' ? 'b-warn' : 'b-ok')}">${esc(i.change_type)}</span></td>
+          <td>${esc(i.req_id)}</td>
+          <td>${esc(i.summary)}</td>
+          <td>${i.delta_likely_hours > 0 ? '+' : ''}${i.delta_likely_hours}h</td>
+          <td>${i.needs_extra_quote ? '<b style="color:var(--err);">YES</b>' : 'No'}</td>
+        </tr>`).join('')}
+      </table>
+    </div>`;
+  }
+
+  html += `<h3>Extracted Requirements &amp; Built-In Product Feasibility</h3>
+    <table>
+      <tr><th>ID</th><th>Requirement</th><th>Feasibility</th><th>Source Evidence</th></tr>
+      ${art.requirements.map(r => {
+        const cls = r.feasibility === 'existing_configuration' ? 'b-ok' : (r.feasibility === 'existing_with_limitation' ? 'b-warn' : 'b-err');
+        return `<tr>
+          <td><b>${esc(r.req_id)}</b></td>
+          <td><strong>${esc(r.title)}</strong><div class="meta">${esc(r.description)}</div></td>
+          <td><span class="badge ${cls}">${esc(r.feasibility)}</span><div class="meta">${esc(r.feasibility_evidence)}</div></td>
+          <td class="meta">[${esc(r.timestamp)} ${esc(r.speaker)}] "${esc(r.source_quote)}"</td>
+        </tr>`;
+      }).join('')}
+    </table>`;
+
+  html += `<h3>Task Estimates (Low / Likely / High)</h3>
+    <table>
+      <tr><th>Task</th><th>Low</th><th>Likely</th><th>High</th><th>Reasoning</th></tr>
+      ${art.tasks.map(t => `<tr>
+        <td><strong>${esc(t.task_name)}</strong></td>
+        <td>${t.low_hours}h</td><td><b>${t.likely_hours}h</b></td><td>${t.high_hours}h</td>
+        <td class="meta">${esc(t.reasoning)}</td>
+      </tr>`).join('')}
+    </table>`;
+
+  html += `<h3>Client Proposal &amp; Scope Summary</h3>
+    <div class="box">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <div><strong>Total Effort:</strong> ${prop.total_low_hours}h / <b>${prop.total_likely_hours}h</b> / ${prop.total_high_hours}h</div>
+        <div><strong>Estimated Price:</strong> <b>${esc(prop.estimated_price_range)}</b></div>
+      </div>
+      <div class="meta" style="margin-top:8px;">${esc(prop.executive_summary)}</div>
+      <div class="meta" style="margin-top:6px;"><strong>Exclusions:</strong> ${esc((art.scope.explicit_exclusions || []).join(' | '))}</div>
+      <div class="meta" style="margin-top:6px;"><strong>Open Questions &amp; Risks:</strong> ${esc((art.scope.open_questions_and_risks || []).join(' | '))}</div>
+    </div>
+    <div id="scExportPreview" class="box" style="display:none; margin-top:12px;"></div>`;
+
+  document.getElementById('scOutputArea').innerHTML = html;
+}
+
+async function approveScopeVersion() {
+  if (!currentProjectId || !currentVersion) return;
+  const reviewer = document.getElementById('scReviewer').value.trim() || 'Senior Consultant';
+  const res = await fetch(`/scope/api/projects/${currentProjectId}/versions/${currentVersion}/approve`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({reviewer, notes: 'Approved via ConsultantOS'})
+  });
+  const d = await res.json();
+  document.getElementById('scVersionBadge').innerHTML =
+    `<span class="badge b-ok">${esc(currentProjectId)} • v${currentVersion} APPROVED BASELINE</span>`;
+  document.getElementById('scApprovalBanner').innerHTML =
+    `<span style="color:var(--ok);">✅ Baseline v${d.approved_baseline_version} approved by ${esc(d.reviewer)} at ${esc(d.approved_at)}</span>`;
+  const pRes = await fetch('/scope/api/projects');
+  const pData = await pRes.json();
+  refreshScopeProjects(pData.projects || []);
+  document.getElementById('scProjectSelect').value = currentProjectId;
+  showToast(`Baseline v${currentVersion} approved!`);
+}
+
+async function exportProposal(downloadFile) {
+  if (!currentProjectId || !currentVersion) return;
+  const res = await fetch(`/scope/api/projects/${currentProjectId}/versions/${currentVersion}/export`);
+  const d = await res.json();
+  const prev = document.getElementById('scExportPreview');
+  if (!res.ok) {
+    prev.style.display = 'block';
+    prev.style.borderColor = 'var(--err)';
+    prev.innerHTML = `<strong style="color:var(--err);">Export Blocked (Approval Required):</strong> <span class="meta">${esc(d.detail)}</span>`;
+    showToast('Approve the baseline before exporting to a client.');
+    return;
+  }
+
+  const art = d.artifact;
+  const prop = art.proposal;
+  const md = [
+    `# Proposal: ${document.getElementById('scProjectName').value}`,
+    `Approved by: ${d.approved_by} (${d.approved_at})`,
+    ``,
+    `## Executive Summary`,
+    prop.executive_summary,
+    ``,
+    `## Deliverables`,
+    ...(prop.deliverables_summary || []).map(x => `- ${x}`),
+    ``,
+    `## Estimated Effort & Pricing`,
+    `- Low / Likely / High Hours: ${prop.total_low_hours}h / ${prop.total_likely_hours}h / ${prop.total_high_hours}h`,
+    `- Estimate: ${prop.estimated_price_range}`,
+    `- Assumptions: ${prop.pricing_assumptions}`,
+    ``,
+    `## Explicit Exclusions`,
+    ...(art.scope.explicit_exclusions || []).map(x => `- ${x}`),
+  ].join('\n');
+
+  if (downloadFile) {
+    const blob = new Blob([md], {type: 'text/markdown'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${currentProjectId}-v${currentVersion}-proposal.md`;
+    a.click();
+    showToast('Downloaded client proposal!');
+  } else {
+    prev.style.display = 'block';
+    prev.style.borderColor = 'var(--ok)';
+    prev.innerHTML = `<strong style="color:var(--ok);">Approved Client Proposal Ready</strong><pre style="white-space:pre-wrap;font-size:12px;color:var(--text);margin-top:8px;">${esc(md)}</pre>`;
+  }
+}
+
+// ==================== BOOTSTRAP ====================
+refreshGlobalStatus();
+loadKnowledgeStatus();
+loadEscalations();
+initInbox();
+initScope();
+setInterval(refreshGlobalStatus, 15000);
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task 1 — Knowledge Brain</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --muted:#94a3b8; --text:#f1f5f9; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --border:#334155; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); }
+    header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; background:#020617; border-bottom:1px solid var(--border); }
+    header h1 { margin:0; font-size:18px; }
+    nav a { color:var(--accent); text-decoration:none; margin-left:16px; font-size:13px; }
+    .container { max-width:1180px; margin:20px auto; padding:0 16px; display:grid; grid-template-columns: 1.5fr 1fr; gap:18px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
+    h2 { margin:0 0 12px; font-size:15px; color:var(--accent); }
+    .row { display:flex; gap:8px; margin-bottom:10px; }
+    input, textarea, select { width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:#0f172a; color:var(--text); font-size:14px; }
+    button { background:var(--accent); color:#020617; border:none; border-radius:8px; padding:9px 14px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    button.secondary { background:#334155; color:var(--text); }
+    button.ok { background:var(--ok); color:#020617; }
+    .badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .b-ok { background:rgba(34,197,94,.18); color:var(--ok); }
+    .b-warn { background:rgba(245,158,11,.18); color:var(--warn); }
+    .source { background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:10px; margin-top:8px; font-size:13px; }
+    .source a { color:var(--accent); }
+    .meta { color:var(--muted); font-size:12px; margin-top:6px; }
+    .pill-row { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+    .pill { background:#0f172a; border:1px solid var(--border); color:var(--text); padding:5px 10px; border-radius:999px; font-size:12px; cursor:pointer; }
+    .pill:hover { border-color:var(--accent); }
+    .esc-item { border-top:1px solid var(--border); padding-top:10px; margin-top:10px; font-size:13px; }
+    @media (max-width: 900px) { .container { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🧠 Task 1 — Knowledge Brain (Screen 1)</h1>
+  <nav>
+    <a href="http://127.0.0.1:8000">Portal</a>
+    <a href="/docs" target="_blank">OpenAPI Docs</a>
+    <a href="http://127.0.0.1:8002">Screen 2: Inbox Agent</a>
+    <a href="http://127.0.0.1:8003">Screen 3: Scope Builder</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>Ask the Product Knowledge Brain</h2>
+    <div class="pill-row">
+      <span class="pill" onclick="askSample('How do I upload a new website logo and resize it for mobile?')">Logo &amp; Mobile Resize</span>
+      <span class="pill" onclick="askSample('What does the Stripe payment settings screenshot show for webhooks?')">Stripe Screenshot Fields</span>
+      <span class="pill" onclick="askSample('Does Brilliant Directories have built-in sidebar search filters or AI semantic search?')">Search Filters vs AI</span>
+      <span class="pill" onclick="askSample('What is our enterprise SLA penalty clause for 99.99% uptime?')">Unsupported Question (Escalation)</span>
+    </div>
+    <div class="row">
+      <input id="question" placeholder="Ask anything about Brilliant Directories settings, billing, search, screenshots..." />
+      <button onclick="runQuery()">Ask</button>
+    </div>
+    <div id="answerBox" style="margin-top:12px;"></div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <div class="card">
+      <h2>Health &amp; Daily Ingestion Sync</h2>
+      <div id="healthBox" class="meta">Loading...</div>
+      <div class="row" style="margin-top:10px;">
+        <button class="secondary" onclick="runSync(true)">Run Incremental Sync</button>
+        <button class="secondary" onclick="loadStatus()">Refresh</button>
+      </div>
+      <div id="syncStatus" class="meta"></div>
+    </div>
+
+    <div class="card">
+      <h2>Human Expert Escalation Queue</h2>
+      <div id="escalationsBox" class="meta">Loading escalations...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function askSample(q) {
+  document.getElementById('question').value = q;
+  runQuery();
+}
+
+async function runQuery() {
+  const q = document.getElementById('question').value.trim();
+  if (!q) return;
+  const box = document.getElementById('answerBox');
+  box.innerHTML = '<div class="meta">Retrieving chunks &amp; screenshot context...</div>';
+  try {
+    const res = await fetch('/query', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question: q, top_k: 4, include_images: true, caller: 'ui'})
+    });
+    const data = await res.json();
+    const badge = data.needs_human
+      ? `<span class="badge b-warn">NEEDS HUMAN EXPERT (${data.escalation_id || ''})</span>`
+      : `<span class="badge b-ok">ANSWERED • Confidence ${(data.confidence*100).toFixed(0)}%</span>`;
+    let html = `<div>${badge}</div><p style="line-height:1.5;">${escapeHtml(data.answer)}</p>`;
+    html += `<div class="meta">Model: ${data.model_used} • Latency: ${data.latency_ms} ms • Cost: $${data.cost_usd} • Prompt: ${data.prompt_version}</div>`;
+    if (data.sources && data.sources.length) {
+      html += `<h3 style="font-size:13px;margin:12px 0 4px;color:#94a3b8;">Cited Sources &amp; Screenshots</h3>`;
+      for (const s of data.sources) {
+        html += `<div class="source">
+          <div><strong>${escapeHtml(s.title)}</strong> <span class="meta">(${(s.relevance*100).toFixed(0)}% match)</span></div>
+          <div><a href="${s.url}" target="_blank">${s.url}</a></div>
+          <div class="meta">${escapeHtml(s.snippet)}</div>`;
+        if (s.image_refs && s.image_refs.length) {
+          for (const im of s.image_refs) {
+            html += `<div class="meta" style="color:#38bdf8;margin-top:4px;">🖼️ Screenshot: ${escapeHtml(im.vision_description || im.alt_text)}</div>`;
+          }
+        }
+        html += `</div>`;
+      }
+    }
+    box.innerHTML = html;
+    loadEscalations();
+    loadStatus();
+  } catch (e) {
+    box.innerHTML = `<div style="color:#ef4444;">Knowledge Brain error: ${e.message}</div>`;
+  }
+}
+
+async function loadStatus() {
+  const [hRes, sRes] = await Promise.all([fetch('/health'), fetch('/ingestion/status')]);
+  const h = await hRes.json();
+  const s = await sRes.json();
+  document.getElementById('healthBox').innerHTML =
+    `Articles: <b>${h.articles_indexed}</b> • Chunks: <b>${h.chunks_indexed}</b> • Screenshots: <b>${h.images_indexed}</b> • Open Escalations: <b>${h.open_escalations}</b> • Claude Live: <b>${h.live_claude_enabled ? 'Yes' : 'Local Fallback'}</b>`;
+  const lastRun = s.runs && s.runs[0];
+  document.getElementById('syncStatus').innerHTML = lastRun
+    ? `Last sync (${lastRun.mode}): +${lastRun.added} added, ${lastRun.updated} updated, ${lastRun.removed} removed (${lastRun.status}). ${escapeHtml(lastRun.notes || '')}`
+    : 'No runs recorded.';
+}
+
+async function runSync(incremental) {
+  document.getElementById('syncStatus').textContent = 'Running polite sitemap sync...';
+  await fetch('/ingestion/run', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({incremental, max_pages: 15, analyze_images: true, use_seed_on_network_error: true})
+  });
+  await loadStatus();
+}
+
+async function loadEscalations() {
+  const res = await fetch('/escalations');
+  const data = await res.json();
+  const box = document.getElementById('escalationsBox');
+  if (!data.escalations || !data.escalations.length) {
+    box.innerHTML = '<div class="meta">No escalations yet.</div>';
+    return;
+  }
+  box.innerHTML = data.escalations.slice(0, 6).map(e => `
+    <div class="esc-item">
+      <div><span class="badge ${e.status === 'open' ? 'b-warn' : 'b-ok'}">${e.escalation_id} • ${e.status.toUpperCase()}</span></div>
+      <div style="margin:4px 0;"><strong>${escapeHtml(e.question)}</strong></div>
+      <div class="meta">${escapeHtml(e.reason)}</div>
+      ${e.status === 'open' ? `
+        <div style="margin-top:6px;">
+          <textarea id="ans-${e.escalation_id}" rows="2" placeholder="Enter expert answer to feed back into memory..."></textarea>
+          <button class="ok" style="margin-top:4px;padding:6px 10px;font-size:12px;" onclick="resolveEsc('${e.escalation_id}')">Approve &amp; Index Answer</button>
+        </div>` : `<div class="meta" style="color:#22c55e;">Resolved by ${escapeHtml(e.expert_name || 'Expert')}: ${escapeHtml(e.expert_answer || '')}</div>`
+      }
+    </div>
+  `).join('');
+}
+
+async function resolveEsc(id) {
+  const ans = document.getElementById('ans-' + id).value.trim();
+  if (!ans) return;
+  await fetch(`/escalations/${id}/resolve`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({expert_name: 'Senior Tech Consultant', answer: ans, approve_for_retrieval: true})
+  });
+  await loadEscalations();
+  await loadStatus();
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+loadStatus();
+loadEscalations();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+Meeting C — Follow-Up & Scope Change Request (Linked to Meeting A)
+Date: 2026-12-11
+Participants: Sarah (Client Owner, LocalHomePros), David (Senior AI Tech Consultant)
+
+[00:00:15] David: Thanks for reviewing the baseline scope from Meeting A, Sarah. What changes would you like to make?
+[00:00:30] Sarah: First, after talking to our co-founder, please remove the native iOS app wrapper completely—we only want responsive mobile web right now.
+[00:01:02] David: Removed native iOS app wrapper. What else?
+[00:01:15] Sarah: On mobile web, we want to modify the sticky search bar behavior: instead of always showing at the top, it should only appear after scrolling past the hero banner, and keep the slide-out menu on the right side.
+[00:01:50] David: Got it—modifying mobile sticky search behavior. Any new items?
+[00:02:05] Sarah: Yes! Please add a new "24/7 Emergency Available Now" live availability toggle filter to search results so homeowners can filter pros currently on call.
+[00:02:40] David: That wasn't in our baseline scope—we will evaluate if that's an existing setting or custom field + filter. Anything else?
+[00:03:00] Sarah: Oh, one big thing: our sales team also wants a real-time two-way Salesforce CRM sync whenever a new lead or member updates their profile, and we need everything launched 1 week earlier, by December 23!
+[00:03:35] David: Understood. Salesforce two-way sync was not in the original Meeting A scope, so we will flag it as out-of-scope for an additional quote, and assess the timeline impact of moving the launch up to December 23.

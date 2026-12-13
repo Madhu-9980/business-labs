@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ai-tech-consultant
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/overview
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: PORTAL_HOST
+        value: 0.0.0.0

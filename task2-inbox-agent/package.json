@@ -1,0 +1,23 @@
+{
+  "name": "task2-inbox-agent",
+  "version": "1.0.0",
+  "description": "Task 2 - The Inbox Agent: TypeScript email assistant calling Task 1 Knowledge Brain API",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "test": "tsx --test tests/task2.test.ts",
+    "eval": "tsx src/evaluation/run_evals.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "dotenv": "^16.4.7",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

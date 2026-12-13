@@ -1,0 +1,9 @@
+{
+  "local-deterministic-fallback": {
+    "cases": 22,
+    "passed": 22,
+    "accuracy_pct": 100,
+    "avg_latency_ms": 0.24,
+    "total_cost_usd": 0
+  }
+}

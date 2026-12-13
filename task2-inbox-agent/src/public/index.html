@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task 2 — Inbox Agent</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --muted:#94a3b8; --text:#f1f5f9; --accent:#a78bfa; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --border:#334155; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); }
+    header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; background:#020617; border-bottom:1px solid var(--border); }
+    header h1 { margin:0; font-size:18px; }
+    nav a { color:var(--accent); text-decoration:none; margin-left:16px; font-size:13px; }
+    .container { max-width:1280px; margin:18px auto; padding:0 16px; display:grid; grid-template-columns: 360px 1fr 340px; gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
+    h2 { margin:0 0 10px; font-size:15px; color:var(--accent); }
+    .email-item { border:1px solid var(--border); background:#0f172a; border-radius:8px; padding:9px; margin-bottom:8px; cursor:pointer; font-size:13px; }
+    .email-item:hover, .email-item.active { border-color:var(--accent); }
+    .badge { display:inline-block; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:700; }
+    .b-low { background:rgba(34,197,94,.18); color:var(--ok); }
+    .b-med { background:rgba(245,158,11,.18); color:var(--warn); }
+    .b-high { background:rgba(239,68,68,.2); color:var(--err); }
+    input, textarea, select { width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:#0f172a; color:var(--text); font-size:13px; margin-bottom:8px; }
+    button { background:var(--accent); color:#020617; border:none; border-radius:8px; padding:8px 12px; font-weight:700; cursor:pointer; font-size:13px; }
+    button.ok { background:var(--ok); color:#020617; }
+    button.warn { background:var(--warn); color:#020617; }
+    button.err { background:var(--err); color:#fff; }
+    button.sec { background:#334155; color:var(--text); }
+    .meta { color:var(--muted); font-size:12px; }
+    .bar-wrap { height:7px; background:#0f172a; border-radius:999px; overflow:hidden; margin-top:4px; }
+    .bar-fill { height:100%; background:var(--ok); }
+    @media (max-width: 1050px) { .container { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>📥 Task 2 — Inbox Agent (Screen 2 • TypeScript)</h1>
+  <nav>
+    <a href="http://127.0.0.1:8000">Portal</a>
+    <a href="http://127.0.0.1:8001">Screen 1: Knowledge Brain</a>
+    <a href="http://127.0.0.1:8003">Screen 3: Scope Builder</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>Customer Email Queue (55 Dataset)</h2>
+    <select id="catFilter" onchange="renderQueue()">
+      <option value="all">All Categories</option>
+      <option value="how_to">how_to</option>
+      <option value="troubleshooting">troubleshooting</option>
+      <option value="project_request">project_request</option>
+      <option value="refund_cancellation">refund_cancellation</option>
+      <option value="complaint">complaint</option>
+      <option value="quote_request">quote_request</option>
+      <option value="follow_up">follow_up</option>
+    </select>
+    <div id="emailQueue" style="max-height:560px; overflow:auto;">Loading dataset...</div>
+  </div>
+
+  <div class="card">
+    <h2>Draft &amp; Human Review</h2>
+    <div id="kbHealth" class="meta" style="margin-bottom:8px;">Checking Knowledge Brain connection...</div>
+    <input id="sender" placeholder="Sender email" />
+    <input id="subject" placeholder="Subject" />
+    <textarea id="body" rows="4" placeholder="Customer email body..."></textarea>
+    <button onclick="processDraft()">Generate Grounded Draft (via Task 1 API)</button>
+
+    <div id="draftPanel" style="margin-top:14px; display:none;">
+      <div id="draftBadges" style="margin-bottom:8px;"></div>
+      <div id="kbWarning" style="color:#f59e0b;font-size:12px;margin-bottom:6px;"></div>
+      <div id="evidenceBox" class="meta" style="margin-bottom:8px;"></div>
+      <label class="meta">Suggested Reply (edit to teach agent &amp; reset autonomy streak):</label>
+      <textarea id="draftReply" rows="8"></textarea>
+      <input id="correctionReason" placeholder="Optional feedback / correction reason (e.g. 'Shorten greeting, clarify DNS TTL')" />
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="ok" onclick="submitReview('approved')">Approve &amp; Send</button>
+        <button class="warn" onclick="submitReview('edited')">Edit &amp; Send</button>
+        <button class="err" onclick="submitReview('rejected')">Reject</button>
+      </div>
+      <div id="reviewResult" class="meta" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>20/20 Autonomy &amp; Prompt Learning</h2>
+    <div id="autonomyBox" class="meta">Loading...</div>
+    <h2 style="margin-top:14px;">Feedback Lessons &amp; Prompts</h2>
+    <div id="lessonsBox" class="meta">Loading...</div>
+  </div>
+</div>
+
+<script>
+let dataset = [];
+let currentInteractionId = null;
+let originalDraft = '';
+
+async function init() {
+  const [hRes, dRes] = await Promise.all([fetch('/health'), fetch('/api/dataset')]);
+  const h = await hRes.json();
+  const d = await dRes.json();
+  dataset = d.emails || [];
+  const kbOk = h.knowledge_brain && h.knowledge_brain.ok;
+  document.getElementById('kbHealth').innerHTML = kbOk
+    ? `<span style="color:#22c55e;">● Knowledge Brain API Connected</span> • Claude: ${h.live_claude_enabled ? 'Live' : 'Local Fallback'}`
+    : `<span style="color:#ef4444;">● Knowledge Brain Unavailable (${h.knowledge_brain?.error || 'offline'})</span>`;
+  renderQueue();
+  loadAutonomy();
+}
+
+function renderQueue() {
+  const filter = document.getElementById('catFilter').value;
+  const items = filter === 'all' ? dataset : dataset.filter(e => e.expectedCategory === filter);
+  document.getElementById('emailQueue').innerHTML = items.map(e => `
+    <div class="email-item" onclick="selectEmail('${e.id}')">
+      <div><strong>${esc(e.subject)}</strong></div>
+      <div class="meta">${esc(e.sender)} • ${e.expectedCategory} • risk:${e.expectedRisk}</div>
+    </div>
+  `).join('');
+}
+
+function selectEmail(id) {
+  const e = dataset.find(x => x.id === id);
+  if (!e) return;
+  document.getElementById('sender').value = e.sender;
+  document.getElementById('subject').value = e.subject;
+  document.getElementById('body').value = e.body;
+  processDraft();
+}
+
+async function processDraft() {
+  const sender = document.getElementById('sender').value.trim();
+  const subject = document.getElementById('subject').value.trim();
+  const body = document.getElementById('body').value.trim();
+  if (!sender || !subject || !body) return;
+
+  const res = await fetch('/api/emails/process', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({sender, subject, body})
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    alert(data.error || 'Failed to process email');
+    return;
+  }
+  currentInteractionId = data.interactionId;
+  originalDraft = data.draft.suggestedReply;
+  document.getElementById('draftPanel').style.display = 'block';
+  const riskCls = data.classification.riskLevel === 'low' ? 'b-low' : (data.classification.riskLevel === 'medium' ? 'b-med' : 'b-high');
+  document.getElementById('draftBadges').innerHTML = `
+    <span class="badge b-med">${data.classification.category}</span>
+    <span class="badge ${riskCls}">Risk: ${data.classification.riskLevel}</span>
+    ${data.classification.promptInjectionDetected ? '<span class="badge b-high">INJECTION GUARD TRIGGERED</span>' : ''}
+    ${data.autoSent ? '<span class="badge b-low">AUTO-SENT</span>' : '<span class="badge b-med">HUMAN APPROVAL REQUIRED</span>'}
+  `;
+  document.getElementById('kbWarning').textContent = data.knowledgeError
+    ? `⚠ ${data.knowledgeError} — draft safely withheld product claims.`
+    : (data.draft.missingEvidence ? `⚠ ${data.draft.missingEvidence}` : '');
+  const srcs = (data.draft.evidenceSources || []).map(s => `<a href="${s.url}" target="_blank" style="color:#a78bfa;">${esc(s.title)}</a>`).join(' | ');
+  document.getElementById('evidenceBox').innerHTML =
+    `Model: ${data.modelUsed} • Prompt: ${data.promptVersion} • ${data.latencyMs}ms<br/>Evidence: ${srcs || 'None'}`;
+  document.getElementById('draftReply').value = originalDraft;
+  document.getElementById('reviewResult').textContent = '';
+}
+
+async function submitReview(decision) {
+  if (!currentInteractionId) return;
+  const finalReply = document.getElementById('draftReply').value;
+  const correctionReason = document.getElementById('correctionReason').value;
+  const res = await fetch(`/api/interactions/${currentInteractionId}/review`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({decision, finalReply, correctionReason, reviewer: 'Support Lead'})
+  });
+  const out = await res.json();
+  document.getElementById('reviewResult').innerHTML =
+    `Saved as <b>${out.decision}</b> (unchanged=${out.wasUnchanged}, similarity=${out.similarityRatio}). Streak: <b>${out.consecutiveUnchanged}/20</b>.`;
+  loadAutonomy();
+}
+
+async function loadAutonomy() {
+  const res = await fetch('/api/autonomy');
+  const data = await res.json();
+  document.getElementById('autonomyBox').innerHTML = (data.categories || []).map(c => {
+    const pct = Math.min(100, Math.round((c.consecutive_unchanged / data.threshold) * 100));
+    const lockNote = c.safety_locked ? '🔒 Safety-locked (Human always required)' : (c.autonomy_eligible ? '✅ Eligible for Auto-Send' : 'Needs 20/20 unchanged');
+    return `<div style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;"><strong>${c.category}</strong><span>${c.consecutive_unchanged}/${data.threshold}</span></div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;"></div></div>
+      <div class="meta">${lockNote}</div>
+    </div>`;
+  }).join('');
+
+  const lessonsHtml = (data.lessons || []).slice(0, 4).map(l => `<div>• [${l.category}] ${esc(l.correction_rule)}</div>`).join('') || '<div>No human feedback lessons recorded yet.</div>';
+  const promptsHtml = (data.prompts || []).map(p => `
+    <div style="margin-top:6px;">
+      <strong>${p.version}</strong> ${p.active ? '<span class="badge b-low">ACTIVE</span>' : `<button class="sec" style="padding:2px 6px;font-size:11px;" onclick="rollback('${p.version}')">Rollback</button>`}
+      <div class="meta">${esc(p.notes)}</div>
+    </div>`).join('');
+  document.getElementById('lessonsBox').innerHTML = lessonsHtml + '<hr style="border-color:#334155;"/>' + promptsHtml;
+}
+
+async function rollback(version) {
+  await fetch('/api/prompts/rollback', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({version})
+  });
+  loadAutonomy();
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+init();
+</script>
+</body>
+</html>

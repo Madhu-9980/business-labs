@@ -1,0 +1,9 @@
+{
+  "local-multiagent-fallback": {
+    "cases": 20,
+    "passed": 20,
+    "accuracy_pct": 100.0,
+    "avg_latency_ms": 2.5,
+    "total_cost_usd": 0.0
+  }
+}

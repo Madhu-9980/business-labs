@@ -1,0 +1,9 @@
+{
+  "local-extractive-fallback": {
+    "cases": 22,
+    "passed": 20,
+    "accuracy_pct": 90.9,
+    "avg_latency_ms": 28.72,
+    "total_cost_usd": 0.0
+  }
+}
